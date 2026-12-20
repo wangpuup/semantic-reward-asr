@@ -3,7 +3,9 @@
 # Copy this file and edit it; every experiment is one config.
 
 data:
-  # ESPnet-style recipe directory holding dump/raw/<split>/{wav.scp,text}; wav.scp paths are relative to it.
+  # This example reads an ESPnet-style recipe (corpus: kaldi). For the raw corpora with a ready loader
+  # (myst, cmu_kids, jasmin, uaspeech, torgo) use `corpus:` + `root:` instead, see "Datasets" in the README.
+  # Recipe directory holding dump/raw/<split>/{wav.scp,text,utt2spk,utt2num_samples}; wav.scp paths are relative to it.
   kaldi_root: /path/to/espnet/egs2/librispeech_100/asr1
   splits:
     train: {kaldi_dir: dump/raw/train_clean_100_sp, max_utts: 4000, exclude_prefix: "sp"}   # drop speed-perturbed copies
@@ -65,4 +67,5 @@ eval:
   batch_size: 16
   max_new_tokens: 128
   bertscore: false           # roberta-large download ~1.4 GB
+  # sbert_model: sentence-transformers/paraphrase-multilingual-mpnet-base-v2   # for non-English data
   # judge_model: Qwen/Qwen2.5-1.5B-Instruct   # optional LLM-judge metric at eval time (use a different model than the reward judge)

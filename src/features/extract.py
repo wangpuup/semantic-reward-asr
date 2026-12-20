@@ -4,17 +4,10 @@ Whisper encoder gives 1500 frames @ 50 Hz for a 30 s padded window. We keep only
 cover real audio, stack `stack` consecutive frames (-> 10 Hz, dim 1280*stack) and save fp16 .npy.
 """
 import argparse, json, os, sys
-import numpy as np, torch, yaml, kaldiio
+import numpy as np, torch, yaml
 from tqdm import tqdm
 from transformers import WhisperFeatureExtractor, WhisperModel
-
-
-def load_wav(kaldi_root, wav_spec):
-    # wav.scp entries are "path/to/data_wav.ark:offset" relative to the recipe dir
-    path, _, off = wav_spec.partition(":")
-    sr, wav = kaldiio.load_mat(f"{os.path.join(kaldi_root, path)}:{off}")
-    assert sr == 16000, sr
-    return wav.astype(np.float32) / 32768.0 if wav.dtype == np.int16 else wav.astype(np.float32)
+from src.data.audio import load_audio
 
 
 def stack_frames(x, k):
@@ -36,7 +29,7 @@ def main(cfg, splits):
         print(f"{split}: extracting {len(rows)} utts", flush=True)
         for i in tqdm(range(0, len(rows), bs), file=sys.stdout):
             batch = rows[i:i + bs]
-            wavs = [load_wav(cfg["data"]["kaldi_root"], r["wav"]) for r in batch]
+            wavs = [load_audio(r, cfg["data"].get("kaldi_root", "")) for r in batch]
             feats = fe(wavs, sampling_rate=16000, return_tensors="pt").input_features.to(dev, torch.float16)
             h = enc(feats).last_hidden_state  # (B, 1500, 1280)
             for r, w, hh in zip(batch, wavs, h):

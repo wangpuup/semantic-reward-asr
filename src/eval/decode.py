@@ -42,9 +42,10 @@ def run_eval(model, cfg, split, out_dir, tag="", bertscore=False):
     os.makedirs(out_dir, exist_ok=True)
     with open(f"{out_dir}/hyps_{split}{tag}.jsonl", "w") as f:
         for r in rows:
-            f.write(json.dumps({k: r[k] for k in ("utt_id", "speaker", "text", "hyp")}) + "\n")
-    sbert = SentenceTransformer("sentence-transformers/all-mpnet-base-v2", device=model.device)
-    res = evaluate(rows, group_key="speaker", sbert=sbert, bertscore=bertscore, judge=get_judge(cfg))
+            f.write(json.dumps({k: r.get(k, "") for k in ("utt_id", "speaker", "group", "text", "hyp")}, ensure_ascii=False) + "\n")
+    sbert = SentenceTransformer(cfg["eval"].get("sbert_model", "sentence-transformers/all-mpnet-base-v2"), device=model.device)
+    keys = ["speaker"] + (["group"] if any(r.get("group") for r in rows) else [])
+    res = evaluate(rows, group_keys=keys, sbert=sbert, bertscore=bertscore, judge=get_judge(cfg))
     res["decode_seconds"] = time.time() - t0
     json.dump(res, open(f"{out_dir}/metrics_{split}{tag}.json", "w"), indent=1)
     print(f"[eval {split}{tag}] " + " ".join(f"{k}={v:.4f}" if isinstance(v, float) else f"{k}={v}" for k, v in res["overall"].items()), flush=True)

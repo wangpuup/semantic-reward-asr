@@ -20,13 +20,13 @@ def corpus_scores(hyps, refs, sbert=None, bertscore=False, judge=None):
     return out
 
 
-def evaluate(rows, group_key=None, sbert=None, bertscore=False, judge=None):
-    """rows: dicts with 'hyp','text' (+ group_key). Returns overall and per-group metrics."""
+def evaluate(rows, group_keys=(), sbert=None, bertscore=False, judge=None):
+    """rows: dicts with 'hyp','text' (+ the group keys). Returns overall and per-group metrics for each key."""
     hyps, refs = [r["hyp"] if r["hyp"].strip() else "<empty>" for r in rows], [r["text"] for r in rows]
     res = {"overall": corpus_scores(hyps, refs, sbert, bertscore, judge)}
-    if group_key:
+    for key in group_keys:
         groups = defaultdict(list)
         for r in rows:
-            groups[r.get(group_key, "unk")].append(r)
-        res["by_" + group_key] = {g: corpus_scores([r["hyp"] or "<empty>" for r in rs], [r["text"] for r in rs], sbert, bertscore, judge) for g, rs in sorted(groups.items())}
+            groups[r.get(key) or "unk"].append(r)
+        res["by_" + key] = {g: corpus_scores([r["hyp"] or "<empty>" for r in rs], [r["text"] for r in rs], sbert, bertscore, judge) for g, rs in sorted(groups.items())}
     return res
